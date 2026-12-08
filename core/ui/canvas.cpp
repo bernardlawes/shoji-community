@@ -55,28 +55,31 @@ Canvas::Canvas() {
     winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, d2d.put()));
     winrt::check_hresult(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
         reinterpret_cast<IUnknown**>(dwrite.put())));
-    winrt::com_ptr<IDWriteFontCollection> fonts;
     winrt::check_hresult(dwrite->GetSystemFontCollection(fonts.put()));
     BOOL found{};
     UINT32 index{};
     winrt::check_hresult(fonts->FindFamilyName(L"Segoe UI Variable", &index, &found));
-    const auto family = found ? L"Segoe UI Variable" : L"Segoe UI";
-    const auto format = [&](auto& output, float size, DWRITE_FONT_WEIGHT weight) {
-        winrt::check_hresult(dwrite->CreateTextFormat(family, fonts.get(), weight, DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL, size, L"", output.put()));
-        output->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-        output->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-        winrt::com_ptr<IDWriteInlineObject> ellipsis;
-        winrt::check_hresult(dwrite->CreateEllipsisTrimmingSign(output.get(), ellipsis.put()));
-        const DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
-        output->SetTrimming(&trimming, ellipsis.get());
-    };
-    format(text, 14, DWRITE_FONT_WEIGHT_NORMAL);
-    format(button, 14, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    button->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-    format(status, 12, DWRITE_FONT_WEIGHT_NORMAL);
-    format(heading, 25, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    format(strong, 14, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    family = found ? L"Segoe UI Variable" : L"Segoe UI";
+    text = makeFormat(14, DWRITE_FONT_WEIGHT_NORMAL);
+    button = makeFormat(14, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_ALIGNMENT_CENTER);
+    status = makeFormat(12, DWRITE_FONT_WEIGHT_NORMAL);
+    heading = makeFormat(25, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    strong = makeFormat(14, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+}
+
+winrt::com_ptr<IDWriteTextFormat> Canvas::makeFormat(float size, DWRITE_FONT_WEIGHT weight,
+                                                      DWRITE_TEXT_ALIGNMENT alignment) const {
+    winrt::com_ptr<IDWriteTextFormat> output;
+    winrt::check_hresult(dwrite->CreateTextFormat(family, fonts.get(), weight, DWRITE_FONT_STYLE_NORMAL,
+        DWRITE_FONT_STRETCH_NORMAL, size, L"", output.put()));
+    output->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    output->SetTextAlignment(alignment);
+    output->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    winrt::com_ptr<IDWriteInlineObject> ellipsis;
+    winrt::check_hresult(dwrite->CreateEllipsisTrimmingSign(output.get(), ellipsis.put()));
+    const DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+    output->SetTrimming(&trimming, ellipsis.get());
+    return output;
 }
 
 void Canvas::begin(HDC dc, const RECT& client, float dpi, bool translucent) {
@@ -129,6 +132,27 @@ void Canvas::label(std::wstring_view value, IDWriteTextFormat* format, D2D1_RECT
 void Canvas::focusRing(D2D1_RECT_F box, UINT32 color) {
     outline(D2D1::RectF(box.left + 2, box.top + 2, box.right - 2, box.bottom - 2), color, 1);
 }
+
+void Canvas::stroke(D2D1_RECT_F box, float radius, UINT32 color, float weight) {
+    brush->SetColor(D2D1::ColorF(color));
+    target->DrawRoundedRectangle(D2D1::RoundedRect(box, radius, radius), brush.get(), weight);
+}
+
+void Canvas::ellipse(D2D1_POINT_2F center, float radius, UINT32 color, float weight) {
+    brush->SetColor(D2D1::ColorF(color));
+    target->DrawEllipse(D2D1::Ellipse(center, radius, radius), brush.get(), weight);
+}
+
+void Canvas::disc(D2D1_POINT_2F center, float radius, UINT32 color) {
+    brush->SetColor(D2D1::ColorF(color));
+    target->FillEllipse(D2D1::Ellipse(center, radius, radius), brush.get());
+}
+
+void Canvas::pushClip(D2D1_RECT_F box, bool antialias) {
+    target->PushAxisAlignedClip(box, antialias ? D2D1_ANTIALIAS_MODE_PER_PRIMITIVE : D2D1_ANTIALIAS_MODE_ALIASED);
+}
+
+void Canvas::popClip() { target->PopAxisAlignedClip(); }
 
 void Canvas::toggleSwitch(float x, float y, bool on, bool hot) {
     const UINT32 trackInk = on ? (hot ? 0x66dfc7 : 0x40bba7) : (hot ? 0x566373 : 0x3a4553);

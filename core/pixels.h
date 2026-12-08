@@ -7,6 +7,10 @@
 using winrt::com_ptr;
 using winrt::check_hresult;
 
+// Compiles one entry point of an HLSL source. Subclasses use it for extra pixel shaders that
+// share the full-screen vertex shader and drawPass().
+com_ptr<ID3DBlob> compileShader(const char* source, const char* entry, const char* profile);
+
 class Pixels {
 public:
     Pixels(ID3D11Device* device, ID3D11DeviceContext* context);
@@ -19,7 +23,7 @@ public:
     void drawEffects(ID3D11ShaderResourceView* source, ID3D11RenderTargetView* output,
                      UINT width, UINT height);
 
-private:
+protected:
     ID3D11Device* device;
     ID3D11DeviceContext* context;
     com_ptr<ID3D11VertexShader> vertex;

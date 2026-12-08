@@ -45,6 +45,15 @@ public:
     void line(float x1, float y1, float x2, float y2, UINT32 color, float weight);
     void label(std::wstring_view text, IDWriteTextFormat* format, D2D1_RECT_F box, UINT32 color, float opacity = 1.f);
     void focusRing(D2D1_RECT_F box, UINT32 color = ink::focus);
+    // Stroked and filled shapes for icons and glyphs.
+    void stroke(D2D1_RECT_F box, float radius, UINT32 color, float weight);
+    void ellipse(D2D1_POINT_2F center, float radius, UINT32 color, float weight);
+    void disc(D2D1_POINT_2F center, float radius, UINT32 color);
+    void pushClip(D2D1_RECT_F box, bool antialias = false);
+    void popClip();
+    // An extra text format in the canvas font family, vertically centered with ellipsis trimming.
+    winrt::com_ptr<IDWriteTextFormat> makeFormat(float size, DWRITE_FONT_WEIGHT weight,
+        DWRITE_TEXT_ALIGNMENT alignment = DWRITE_TEXT_ALIGNMENT_LEADING) const;
     void toggleSwitch(float x, float y, bool on, bool hot);
     // Text-and-chevron treatment shared by dropdowns and disclosures.
     void chevron(D2D1_RECT_F box, bool open, UINT32 color);
@@ -63,6 +72,8 @@ public:
 private:
     winrt::com_ptr<ID2D1Factory> d2d;
     winrt::com_ptr<IDWriteFactory> dwrite;
+    winrt::com_ptr<IDWriteFontCollection> fonts;
+    const wchar_t* family{};
     winrt::com_ptr<ID2D1DCRenderTarget> target;
     winrt::com_ptr<ID2D1SolidColorBrush> brush;
 };

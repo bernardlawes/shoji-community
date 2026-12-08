@@ -52,13 +52,7 @@ static_assert(offsetof(EffectConstants, brightness) == 16);
 static_assert(offsetof(EffectConstants, invert) == 20);
 
 com_ptr<ID3DBlob> compile(const char* entry, const char* profile) {
-    com_ptr<ID3DBlob> code, errors;
-    const auto result = D3DCompile(shader, std::strlen(shader), "pixels", nullptr, nullptr,
-        entry, profile, D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, code.put(), errors.put());
-    if (FAILED(result) && errors)
-        std::fprintf(stderr, "%s\n", static_cast<const char*>(errors->GetBufferPointer()));
-    check_hresult(result);
-    return code;
+    return compileShader(shader, entry, profile);
 }
 
 constexpr UINT rgbMask = 0x00ffffff;
@@ -105,6 +99,16 @@ struct TestSurfaces {
         context->Unmap(staging.get(), 0);
     }
 };
+}
+
+com_ptr<ID3DBlob> compileShader(const char* source, const char* entry, const char* profile) {
+    com_ptr<ID3DBlob> code, errors;
+    const auto result = D3DCompile(source, std::strlen(source), "pixels", nullptr, nullptr,
+        entry, profile, D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, code.put(), errors.put());
+    if (FAILED(result) && errors)
+        std::fprintf(stderr, "%s\n", static_cast<const char*>(errors->GetBufferPointer()));
+    check_hresult(result);
+    return code;
 }
 
 D3D11_TEXTURE2D_DESC textureDesc(UINT width, UINT height, UINT bindFlags) {
