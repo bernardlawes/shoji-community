@@ -1,6 +1,6 @@
 @echo off
 rem Builds Shoji Community and its tests. Usage: build.cmd [output-dir]   (default: build)
-rem Outputs: ShojiCommunity.exe and tests\ShojiReadback.exe
+rem Outputs: ShojiCommunity.exe, tests\ShojiReadback.exe and tests\ShojiMonitorTest.exe
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 if defined VCToolsInstallDir goto toolsready
@@ -16,18 +16,21 @@ if not "%~1"=="" set "OUT=%~f1"
 if not exist "%OUT%\obj" mkdir "%OUT%\obj"
 if not exist "%OUT%\tests" mkdir "%OUT%\tests"
 set "SOURCES="
-set "CORE="
-for %%F in (core\*.cpp) do (
+rem SHARED: core plus Community code other than the entry point, linked into the app and tests.
+set "SHARED="
+for %%F in (core\*.cpp community\*.cpp) do (
     set "SOURCES=!SOURCES! %%F"
-    set "CORE=!CORE! "%OUT%\obj\%%~nF.obj""
+    if /i not "%%~nF"=="main" set "SHARED=!SHARED! "%OUT%\obj\%%~nF.obj""
 )
-for %%F in (community\*.cpp tests\*.cpp) do set "SOURCES=!SOURCES! %%F"
-set "LIBS=d3d11.lib dxgi.lib d3dcompiler.lib dcomp.lib dwmapi.lib d2d1.lib dwrite.lib user32.lib gdi32.lib windowsapp.lib"
-cl /nologo /c /std:c++20 /EHsc /W4 /O2 /MT /DUNICODE /D_UNICODE /DNOMINMAX /Icore /Fo"%OUT%\obj\\" !SOURCES!
+for %%F in (tests\*.cpp) do set "SOURCES=!SOURCES! %%F"
+set "LIBS=d3d11.lib dxgi.lib d3dcompiler.lib dcomp.lib dwmapi.lib d2d1.lib dwrite.lib user32.lib gdi32.lib shcore.lib shell32.lib psapi.lib windowsapp.lib"
+cl /nologo /c /std:c++20 /EHsc /W4 /O2 /MT /DUNICODE /D_UNICODE /DNOMINMAX /Icore /Icommunity /Fo"%OUT%\obj\\" !SOURCES!
 if errorlevel 1 exit /b %errorlevel%
-link /nologo /subsystem:windows /out:"%OUT%\ShojiCommunity.exe" !CORE! "%OUT%\obj\main.obj" %LIBS%
+link /nologo /subsystem:windows /out:"%OUT%\ShojiCommunity.exe" !SHARED! "%OUT%\obj\main.obj" %LIBS%
 if errorlevel 1 exit /b %errorlevel%
-link /nologo /subsystem:console /out:"%OUT%\tests\ShojiReadback.exe" !CORE! "%OUT%\obj\readback.obj" %LIBS%
+link /nologo /subsystem:console /out:"%OUT%\tests\ShojiReadback.exe" !SHARED! "%OUT%\obj\readback.obj" %LIBS%
+if errorlevel 1 exit /b %errorlevel%
+link /nologo /subsystem:console /out:"%OUT%\tests\ShojiMonitorTest.exe" !SHARED! "%OUT%\obj\monitor-lifecycle.obj" %LIBS%
 exit /b %errorlevel%
 :notools
 echo Visual Studio 2022 C++ Build Tools were not found.

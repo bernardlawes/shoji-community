@@ -240,10 +240,11 @@ com_ptr<ID3D11Texture2D> frameTexture(const capture::Direct3D11CaptureFrame& fra
 }
 
 void live(Device& gpu, Pixels& pixels, const CaptureTarget& target, HANDLE stop,
-          HANDLE changed, EffectUpdates& updates, HWND controls) {
+          HANDLE changed, EffectUpdates& updates, HWND controls, HANDLE started) {
     Overlay overlay;
     overlay.start(gpu);
     LiveCapture sourceCapture(gpu, target.monitor);
+    if (started) SetEvent(started);
     unsigned submittedFrames{};
     // Handle an effect edit separately so a discarded capture frame cannot consume it.
     HANDLE events[]{changed, stop, sourceCapture.wake->event.get()};
@@ -353,7 +354,16 @@ void live(Device& gpu, Pixels& pixels, const CaptureTarget& target, HANDLE stop,
 }
 
 void runOverlay(const CaptureTarget& target, HANDLE stop, HANDLE changed,
-                EffectUpdates& updates, HWND controls) {
+                EffectUpdates& updates, HWND controls, HANDLE started) {
+    // Keep the MTA alive for the process. Otherwise, when the last worker leaves it, COM
+    // unloads the WinRT capture DLLs while C++/WinRT still caches their activation factories,
+    // and the next worker crashes in freed code.
+    static const CO_MTA_USAGE_COOKIE mtaUsage = [] {
+        CO_MTA_USAGE_COOKIE cookie{};
+        check_hresult(CoIncrementMTAUsage(&cookie));
+        return cookie;
+    }();
+    (void)mtaUsage;
     struct Apartment {
         Apartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
         ~Apartment() { winrt::uninit_apartment(); }
@@ -362,5 +372,5 @@ void runOverlay(const CaptureTarget& target, HANDLE stop, HANDLE changed,
     Device gpu;
     Pixels pixels(gpu.device.get(), gpu.context.get());
     if (WaitForSingleObject(stop, 0) != WAIT_OBJECT_0)
-        live(gpu, pixels, target, stop, changed, updates, controls);
+        live(gpu, pixels, target, stop, changed, updates, controls, started);
 }

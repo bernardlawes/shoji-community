@@ -24,9 +24,11 @@ struct EffectUpdates {
 // Captures the target with Windows Graphics Capture, applies the current effects on the GPU
 // and presents them in a capture-excluded overlay until `stop` is signaled or the capture
 // item closes. `controls` is an optional topmost window the overlay stays beneath.
+// `started`, if given, is signaled once the overlay exists and capture has started.
 void live(Device& gpu, Pixels& pixels, const CaptureTarget& target, HANDLE stop,
-          HANDLE changed, EffectUpdates& updates, HWND controls = nullptr);
+          HANDLE changed, EffectUpdates& updates, HWND controls = nullptr,
+          HANDLE started = nullptr);
 
 // Worker thread entry: sets up the apartment, device and shaders, then runs live().
 void runOverlay(const CaptureTarget& target, HANDLE stop, HANDLE changed,
-                EffectUpdates& updates, HWND controls = nullptr);
+                EffectUpdates& updates, HWND controls = nullptr, HANDLE started = nullptr);
