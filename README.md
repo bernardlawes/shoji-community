@@ -6,4 +6,4 @@ Status: scaffold. Build from any prompt with Visual Studio 2022 C++ Build Tools 
 
     build.cmd [output-dir]
 
-License: pending review. Do not publish this repository until a license is chosen.
+License: not yet chosen, decide before publishing.
