@@ -1,4 +1,5 @@
-// Shoji Community entry point. Placeholder until the core and monitor UI land (proposal step 2-4).
+// Shoji Community entry point. Placeholder window until the monitor UI lands (proposal steps 3-4).
+// The build links it with the shared core in core/
 #include <windows.h>
 
 namespace {
