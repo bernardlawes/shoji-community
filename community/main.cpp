@@ -1,6 +1,5 @@
-// Shoji Community entry point. With no arguments: placeholder window until the monitor UI
-// lands (proposal step 4). With arguments: a temporary developer command line that runs the
-// monitor controller (step 3 testing only; it goes away with the step 4 UI).
+// Shoji Community entry point. With no arguments: the Shoji window. With arguments: a temporary
+// developer command line that runs the monitor controller directly (for testing).
 #include <windows.h>
 #include <cstdio>
 #include <cwchar>
@@ -8,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "app.h"
 #include "controller.h"
 
 namespace {
@@ -157,24 +157,6 @@ int runDev(HINSTANCE instance, int argc, wchar_t** argv) {
     return report.overdue ? 3 : 0;
 }
 
-int runPlaceholder(HINSTANCE instance, int show) {
-    WNDCLASSEXW wc{sizeof(wc)};
-    wc.lpfnWndProc = windowProc;
-    wc.hInstance = instance;
-    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.lpszClassName = L"ShojiCommunity";
-    if (!RegisterClassExW(&wc)) return 1;
-    HWND window = CreateWindowExW(0, wc.lpszClassName, L"Shoji", WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT, CW_USEDEFAULT, 480, 360, nullptr, nullptr, instance, nullptr);
-    if (!window) return 1;
-    ShowWindow(window, show);
-    MSG message;
-    while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
-    return 0;
-}
 }
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
@@ -182,5 +164,5 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     int argc{};
     std::unique_ptr<wchar_t*, decltype(&LocalFree)> argv(CommandLineToArgvW(GetCommandLineW(), &argc), &LocalFree);
     if (argv && argc > 1) return runDev(instance, argc, argv.get());
-    return runPlaceholder(instance, show);
+    return community::runApp(instance, show);
 }
