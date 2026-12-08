@@ -8,6 +8,7 @@
 #include <memory>
 #include "controller.h"
 #include "view.h"
+#include "resource.h"
 
 namespace community {
 namespace {
@@ -285,6 +286,10 @@ int runApp(HINSTANCE instance, int show) {
     wc.lpfnWndProc = windowProc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.hIcon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(IDI_SHOJI), IMAGE_ICON,
+        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR));
+    wc.hIconSm = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(IDI_SHOJI), IMAGE_ICON,
+        GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
     wc.lpszClassName = windowClass;
     if (!RegisterClassExW(&wc)) return 1;
     // Create at the default DPI size, then fit to the DPI of the monitor it opened on.

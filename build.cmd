@@ -26,7 +26,9 @@ for %%F in (tests\*.cpp) do set "SOURCES=!SOURCES! %%F"
 set "LIBS=d3d11.lib dxgi.lib d3dcompiler.lib dcomp.lib dwmapi.lib d2d1.lib dwrite.lib user32.lib gdi32.lib comdlg32.lib shcore.lib shell32.lib psapi.lib ole32.lib windowscodecs.lib windowsapp.lib"
 cl /nologo /c /utf-8 /std:c++20 /EHsc /W4 /O2 /MT /DUNICODE /D_UNICODE /DNOMINMAX /Icore /Icore\ui /Icommunity /Fo"%OUT%\obj\\" !SOURCES!
 if errorlevel 1 exit /b %errorlevel%
-link /nologo /subsystem:windows /out:"%OUT%\ShojiCommunity.exe" !SHARED! "%OUT%\obj\main.obj" %LIBS%
+rc /nologo /I assets\brand /I community /fo "%OUT%\obj\shoji.res" community\shoji.rc
+if errorlevel 1 exit /b %errorlevel%
+link /nologo /subsystem:windows /out:"%OUT%\ShojiCommunity.exe" !SHARED! "%OUT%\obj\main.obj" "%OUT%\obj\shoji.res" %LIBS%
 if errorlevel 1 exit /b %errorlevel%
 link /nologo /subsystem:console /out:"%OUT%\tests\ShojiReadback.exe" !SHARED! "%OUT%\obj\readback.obj" %LIBS%
 if errorlevel 1 exit /b %errorlevel%

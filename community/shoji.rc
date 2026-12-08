@@ -1,0 +1,6 @@
+// Shoji brand icons from assets\brand (found through rc /I).
+#include "resource.h"
+
+IDI_SHOJI ICON "shoji-app.ico"
+IDI_TRAY_DARK ICON "shoji-tray-dark.ico"
+IDI_TRAY_LIGHT ICON "shoji-tray-light.ico"
