@@ -216,6 +216,16 @@ void Canvas::powerButton(D2D1_RECT_F box, bool on, bool hot, bool pressed) {
     line(x, y - 10, x, y - 2, glyph, 1.6f);
 }
 
+void Canvas::actionButton(D2D1_RECT_F box, std::wstring_view title, bool primary, bool active, bool hot,
+                          bool pressed) {
+    const bool down = active && hot && pressed;
+    const bool lit = active && hot && !pressed;
+    const UINT32 surface = primary ? (down ? 0x184a44 : lit ? 0x24675d : 0x1e5850)
+        : down ? 0x1e252e : lit ? 0x323c48 : 0x28313c;
+    fill(box, buttonRadius, surface, active ? 1.f : .5f);
+    label(title, button.get(), box, !active ? 0x8a93a1 : primary ? 0xd9fbf4 : 0xf1f4f8);
+}
+
 D2D1_SIZE_F Canvas::measure(std::wstring_view value, IDWriteTextFormat* format) const {
     winrt::com_ptr<IDWriteTextLayout> layout;
     winrt::check_hresult(dwrite->CreateTextLayout(value.data(), static_cast<UINT32>(value.size()),

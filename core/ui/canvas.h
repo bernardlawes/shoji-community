@@ -15,9 +15,12 @@ inline constexpr UINT32 background = 0x12161c, card = 0x1b222c, cardEdge = 0x657
 inline constexpr UINT32 heading = 0xf3f6fb, title = 0xf2f3f8, supporting = 0xbac8d8, secondary = 0xc4cddc;
 inline constexpr UINT32 status = 0xc0c4d0, accent = 0x55d4bd, accentText = 0x80e7d4, focus = 0x91f1df;
 inline constexpr UINT32 track = 0x394551, menu = 0x222d39, menuHot = 0x303e4c, idle = 0x737e8c;
+// Card and menu edges: a faint stroke, not a frame.
+inline constexpr float cardEdgeOpacity = .2f, menuEdgeOpacity = .3f;
 }
 
 inline constexpr float panelPadding = 24, cardPadding = 20, cardGap = 16, controlGap = 16, cardRadius = 8;
+inline constexpr float buttonRadius = 4;
 inline constexpr float actionHeight = 32, sliderInset = 8, choiceGap = 8;
 inline constexpr UINT tooltipDelay = 500;
 inline constexpr float tooltipGap = 8, tooltipPaddingX = 8, tooltipPaddingY = 4;
@@ -63,6 +66,10 @@ public:
     void swatch(D2D1_POINT_2F center, UINT32 color, bool selected, bool hot);
     void customSwatch(D2D1_POINT_2F center, bool custom, COLORREF color, bool selected, bool hot);
     void powerButton(D2D1_RECT_F box, bool on, bool hot, bool pressed);
+    // Flat text button: a tonal fill with no border, bevel or highlight. Hover is a step
+    // brighter, pressed a step darker; `primary` uses the accent tone. Draw the focus ring
+    // separately.
+    void actionButton(D2D1_RECT_F box, std::wstring_view title, bool primary, bool active, bool hot, bool pressed);
     void tooltip(std::wstring_view text, D2D1_RECT_F anchor, D2D1_RECT_F bounds);
     // Width and height of `text` in `format`, in DIPs.
     D2D1_SIZE_F measure(std::wstring_view text, IDWriteTextFormat* format) const;

@@ -253,7 +253,7 @@ void View::paint(Canvas& canvas, const ViewLayout& boxes, int tooltipItem, D2D1_
     const auto card = [&](D2D1_RECT_F box) {
         canvas.fill(box, cardRadius, ink::card, 1);
         canvas.outline(D2D1::RectF(box.left + .5f, box.top + .5f, box.right - .5f, box.bottom - .5f),
-            ink::cardEdge, .62f, cardRadius);
+            ink::cardEdge, ink::cardEdgeOpacity, cardRadius);
     };
     const auto switchRow = [&](Control control, std::wstring_view title, bool on) {
         const auto box = boxes.controls[control];
@@ -351,7 +351,7 @@ void View::paint(Canvas& canvas, const ViewLayout& boxes, int tooltipItem, D2D1_
 
     if (menuOpen) {
         canvas.fill(boxes.menu, 8, ink::menu, 1);
-        canvas.outline(boxes.menu, ink::cardEdge, .4f);
+        canvas.outline(boxes.menu, ink::cardEdge, ink::menuEdgeOpacity);
         const int selected = settings.allMonitors ? monitorAll : monitorFirst + selectedMonitor();
         for (int control = monitorAll; control < invertEffect; ++control) {
             if (!available(Control(control))) continue;
