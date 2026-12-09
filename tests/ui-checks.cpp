@@ -261,6 +261,13 @@ int wmain(int argc, wchar_t** argv) try {
     view.monitors = sampleMonitors(3);
     for (const UINT dpi : {96u, 144u}) testLayout(view, dpi);
     std::wprintf(L"Layout and hit-testing checks passed at 96 and 144 dpi\n");
+    check(ui::shade(ui::ink::card, 0) == ui::ink::card && ui::shade(0xffffff, .1f) == 0xffffff &&
+        ui::shade(0x808080, -1) == 0, L"shade keeps a color at zero and clamps lightness");
+    const UINT32 rest = ui::shade(ui::ink::card, ui::buttonRest), hot = ui::shade(ui::ink::card, ui::buttonHot),
+        down = ui::shade(ui::ink::card, ui::buttonDown);
+    const auto sum = [](UINT32 c) { return ((c >> 16) & 0xff) + ((c >> 8) & 0xff) + (c & 0xff); };
+    check(sum(down) < sum(ui::ink::card) && sum(ui::ink::card) < sum(rest) && sum(rest) < sum(hot) &&
+        (rest & 0xff) > ((rest >> 16) & 0xff), L"button tones step from the card colour and keep its hue");
     testBehavior();
     testSettings();
     testRendering(argc > 1 ? argv[1] : L"");

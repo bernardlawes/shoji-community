@@ -15,6 +15,29 @@ UINT32 displayColor(COLORREF color) {
     return (UINT32(GetRValue(color)) << 16) | (UINT32(GetGValue(color)) << 8) | GetBValue(color);
 }
 
+UINT32 shade(UINT32 color, float delta) {
+    const float r = ((color >> 16) & 0xff) / 255.f, g = ((color >> 8) & 0xff) / 255.f, b = (color & 0xff) / 255.f;
+    const float high = std::max({r, g, b}), low = std::min({r, g, b}), span = high - low;
+    const float lightness = (high + low) / 2;
+    const float saturation = span == 0 ? 0 : span / (1 - std::fabs(2 * lightness - 1));
+    float hue = 0;
+    if (span > 0) {
+        if (high == r) hue = std::fmod((g - b) / span + 6, 6.f);
+        else if (high == g) hue = (b - r) / span + 2;
+        else hue = (r - g) / span + 4;
+    }
+    const float l = std::clamp(lightness + delta, 0.f, 1.f);
+    const float chroma = (1 - std::fabs(2 * l - 1)) * saturation;
+    const float x = chroma * (1 - std::fabs(std::fmod(hue, 2.f) - 1));
+    const float m = l - chroma / 2;
+    float rgb[3]{};
+    const int sector = static_cast<int>(hue) % 6;
+    const float table[6][3]{{chroma, x, 0}, {x, chroma, 0}, {0, chroma, x}, {0, x, chroma}, {x, 0, chroma}, {chroma, 0, x}};
+    for (int i = 0; i < 3; ++i) rgb[i] = table[sector][i] + m;
+    const auto byte = [](float v) { return static_cast<UINT32>(std::lround(std::clamp(v, 0.f, 1.f) * 255)); };
+    return (byte(rgb[0]) << 16) | (byte(rgb[1]) << 8) | byte(rgb[2]);
+}
+
 D2D1_RECT_F centeredRow(float center, float width, float top, float height) {
     return D2D1::RectF(center - width / 2, top, center + width / 2, top + height);
 }
@@ -129,8 +152,8 @@ void Canvas::label(std::wstring_view value, IDWriteTextFormat* format, D2D1_RECT
         D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
-void Canvas::focusRing(D2D1_RECT_F box, UINT32 color) {
-    outline(D2D1::RectF(box.left + 2, box.top + 2, box.right - 2, box.bottom - 2), color, 1);
+void Canvas::focusRing(D2D1_RECT_F box, UINT32 color, float radius) {
+    outline(D2D1::RectF(box.left + 2, box.top + 2, box.right - 2, box.bottom - 2), color, 1, radius);
 }
 
 void Canvas::stroke(D2D1_RECT_F box, float radius, UINT32 color, float weight) {
@@ -217,13 +240,27 @@ void Canvas::powerButton(D2D1_RECT_F box, bool on, bool hot, bool pressed) {
 }
 
 void Canvas::actionButton(D2D1_RECT_F box, std::wstring_view title, bool primary, bool active, bool hot,
-                          bool pressed) {
+                          bool pressed, ButtonGlyph glyph) {
     const bool down = active && hot && pressed;
     const bool lit = active && hot && !pressed;
-    const UINT32 surface = primary ? (down ? 0x184a44 : lit ? 0x24675d : 0x1e5850)
-        : down ? 0x1e252e : lit ? 0x323c48 : 0x28313c;
+    const float step = down ? buttonDown : lit ? buttonHot : buttonRest;
+    const UINT32 surface = primary ? shade(ink::primaryButton, step - buttonRest) : shade(ink::card, step);
     fill(box, buttonRadius, surface, active ? 1.f : .5f);
-    label(title, button.get(), box, !active ? 0x8a93a1 : primary ? 0xd9fbf4 : 0xf1f4f8);
+    const UINT32 textInk = !active ? ink::buttonTextIdle : primary ? ink::buttonTextPrimary : ink::buttonText;
+    const D2D1_RECT_F inner = D2D1::RectF(box.left + buttonPadding, box.top, box.right - buttonPadding, box.bottom);
+    if (glyph == ButtonGlyph::none) {
+        label(title, button.get(), inner, textInk);
+        return;
+    }
+    // Center the glyph and label together as one group.
+    const float textWidth = std::ceil(measure(title, button.get()).width);
+    const float group = buttonGlyph + buttonGlyphGap + textWidth;
+    const float start = std::max(inner.left, (box.left + box.right - group) / 2);
+    const float x = start + buttonGlyph / 2, y = (box.top + box.bottom) / 2, arm = buttonGlyph / 2 - 1;
+    line(x - arm, y, x + arm, y, textInk, buttonGlyphStroke);
+    line(x, y - arm, x, y + arm, textInk, buttonGlyphStroke);
+    const float textLeft = start + buttonGlyph + buttonGlyphGap;
+    label(title, button.get(), D2D1::RectF(textLeft, box.top, std::min(inner.right, textLeft + textWidth + 1), box.bottom), textInk);
 }
 
 D2D1_SIZE_F Canvas::measure(std::wstring_view value, IDWriteTextFormat* format) const {
