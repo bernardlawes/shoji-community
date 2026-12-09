@@ -4,6 +4,7 @@
 #include "effects.h"
 #include "gpu.h"
 #include "pixels.h"
+#include <winrt/Windows.Graphics.Capture.h>
 
 inline constexpr wchar_t effectOverlayClass[] = L"ShojiEffectOverlay";
 
@@ -32,3 +33,9 @@ void live(Device& gpu, Pixels& pixels, const CaptureTarget& target, HANDLE stop,
 // Worker thread entry: sets up the apartment, device and shaders, then runs live().
 void runOverlay(const CaptureTarget& target, HANDLE stop, HANDLE changed,
                 EffectUpdates& updates, HWND controls = nullptr, HANDLE started = nullptr);
+
+// Turns off the yellow border Windows draws around a captured window or monitor, where the OS
+// allows it (Windows 11 and Windows 10 version 2104 and later). Elsewhere it does nothing and the
+// border stays. Call on an MTA thread before StartCapture: the first call asks for borderless
+// access, which unpackaged desktop apps are granted without a prompt.
+void hideCaptureBorder(const winrt::Windows::Graphics::Capture::GraphicsCaptureSession& session);

@@ -4,6 +4,8 @@
 #include <windows.graphics.capture.interop.h>
 #include <windows.graphics.directx.direct3d11.interop.h>
 #include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Metadata.h>
+#include <winrt/Windows.Security.Authorization.AppCapabilityAccess.h>
 #include <winrt/Windows.Graphics.Capture.h>
 #include <winrt/Windows.Graphics.DirectX.Direct3D11.h>
 
@@ -200,6 +202,7 @@ struct LiveCapture {
         });
         session = pool.CreateCaptureSession(item);
         session.IsCursorCaptureEnabled(false);
+        hideCaptureBorder(session);
         session.StartCapture();
     }
 
@@ -373,4 +376,27 @@ void runOverlay(const CaptureTarget& target, HANDLE stop, HANDLE changed,
     Pixels pixels(gpu.device.get(), gpu.context.get());
     if (WaitForSingleObject(stop, 0) != WAIT_OBJECT_0)
         live(gpu, pixels, target, stop, changed, updates, controls, started);
+}
+
+void hideCaptureBorder(const winrt::Windows::Graphics::Capture::GraphicsCaptureSession& session) {
+    using winrt::Windows::Foundation::Metadata::ApiInformation;
+    namespace capture = winrt::Windows::Graphics::Capture;
+    static const bool allowed = [] {
+        try {
+            if (!ApiInformation::IsPropertyPresent(L"Windows.Graphics.Capture.GraphicsCaptureSession",
+                    L"IsBorderRequired"))
+                return false;
+            return capture::GraphicsCaptureAccess::RequestAccessAsync(
+                capture::GraphicsCaptureAccessKind::Borderless).get() ==
+                winrt::Windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus::Allowed;
+        } catch (...) {
+            return false;
+        }
+    }();
+    if (!allowed) return;
+    try {
+        session.IsBorderRequired(false);
+    } catch (...) {
+        // Keep the border rather than fail the capture.
+    }
 }

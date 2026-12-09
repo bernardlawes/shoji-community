@@ -9,6 +9,7 @@
 #include <string_view>
 #include "app.h"
 #include "controller.h"
+#include "tray.h"
 
 namespace {
 constexpr UINT_PTR displayTimer = 1, deadlineTimer = 2;
@@ -163,6 +164,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return 1;
     int argc{};
     std::unique_ptr<wchar_t*, decltype(&LocalFree)> argv(CommandLineToArgvW(GetCommandLineW(), &argc), &LocalFree);
+    if (argv && argc == 2 && std::wstring_view(argv.get()[1]) == tray::startupArgument)
+        return community::runApp(instance, SW_HIDE, true);
     if (argv && argc > 1) return runDev(instance, argc, argv.get());
     return community::runApp(instance, show);
 }
