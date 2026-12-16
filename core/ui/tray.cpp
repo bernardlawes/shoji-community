@@ -70,6 +70,16 @@ bool Icon::show() {
     return true;
 }
 
+bool Icon::notify(const wchar_t* title, const wchar_t* text) const {
+    if (!added) return false;
+    auto icon = data();
+    icon.uFlags |= NIF_INFO;
+    icon.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME;
+    wcsncpy_s(icon.szInfoTitle, title, _TRUNCATE);
+    wcsncpy_s(icon.szInfo, text, _TRUNCATE);
+    return Shell_NotifyIconW(NIM_MODIFY, &icon) != FALSE;
+}
+
 void Icon::hide() {
     if (!added) return;
     auto icon = data();

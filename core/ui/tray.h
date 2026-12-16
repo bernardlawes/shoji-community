@@ -29,6 +29,9 @@ public:
     // the taskbar theme and DPI, re-adding it when Explorer restarted.
     void refresh(bool readd = false);
     bool isTaskbarCreated(UINT message) const { return taskbarCreated && message == taskbarCreated; }
+    // Shows a quiet notification from the icon (info icon, no sound, held during quiet hours).
+    // Returns false when the icon is not shown or the shell refused.
+    bool notify(const wchar_t* title, const wchar_t* text) const;
     // Shows the tray menu at the cursor and returns the chosen command.
     Command showMenu(bool effectsOn, bool startupOn) const;
 
